@@ -211,6 +211,10 @@ func (s *Server) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/queue-runs/{id}/stop", s.csrf(s.handleStopQueueRun))
 
 	mux.HandleFunc("GET /api/backends", s.auth(s.handleBackends))
+
+	mux.HandleFunc("GET /api/config/yaml", s.auth(s.handleGetConfigYAML))
+	mux.HandleFunc("PUT /api/config/yaml", s.csrf(s.handlePutConfigYAML))
+	mux.HandleFunc("GET /api/config/rclone-ini", s.auth(s.handleGetRcloneINI))
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
