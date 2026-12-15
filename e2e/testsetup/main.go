@@ -1,5 +1,5 @@
 // testsetup creates a temporary age-encrypted config with a local copy job, one
-// job per rclone command (and optionally a B2 job) plus fixture directories,
+// job per rclone command (and optionally a Moto S3 job) plus fixture directories,
 // then prints a JSON object to stdout for global-setup.ts.
 package main
 
@@ -30,13 +30,12 @@ type output struct {
 	QueueDst1 string `json:"queueDst1"`
 	QueueDst2 string `json:"queueDst2"`
 
-	// B2 fixture (only populated when RCLONEWEB_E2E_B2_* env is set).
-	CloudEnabled bool   `json:"cloudEnabled"`
-	B2SrcBucket  string `json:"b2SrcBucket,omitempty"`
-	B2DstBucket  string `json:"b2DstBucket,omitempty"`
-	B2Prefix     string `json:"b2Prefix,omitempty"`
-	B2JobID      string `json:"b2JobId,omitempty"`
-	B2JobName    string `json:"b2JobName,omitempty"`
+	// S3 fixture (only populated when RCLONEWEB_E2E_S3_ENDPOINT env is set).
+	S3Enabled bool   `json:"s3Enabled"`
+	S3Bucket  string `json:"s3Bucket,omitempty"`
+	S3Prefix  string `json:"s3Prefix,omitempty"`
+	S3JobID   string `json:"s3JobId,omitempty"`
+	S3JobName string `json:"s3JobName,omitempty"`
 }
 
 // cmdJob describes one local per-command job so the spec can drive it by id and
@@ -200,38 +199,41 @@ func main() {
 	out.QueueDst1 = qDst1
 	out.QueueDst2 = qDst2
 
-	// Optionally add a B2 bucket-to-bucket job. One B2 account backs both
-	// buckets, so a single "b2" provider is used with two bucket paths.
-	if acct, key := os.Getenv("RCLONEWEB_E2E_B2_ACCOUNT"), os.Getenv("RCLONEWEB_E2E_B2_KEY"); acct != "" && key != "" {
-		srcBucket := os.Getenv("RCLONEWEB_E2E_B2_SRC_BUCKET")
-		dstBucket := os.Getenv("RCLONEWEB_E2E_B2_DST_BUCKET")
-		if srcBucket != "" && dstBucket != "" {
-			prefix := os.Getenv("RCLONEWEB_E2E_B2_PREFIX")
-			if prefix == "" {
-				prefix = "e2e"
-			}
-			cfg.Rclone.Providers["b2"] = config.Provider{
-				Type:  "b2",
-				Extra: map[string]string{"account": acct, "key": key},
-			}
-			// Distinct /src and /dst sub-paths so a single shared bucket
-			// (srcBucket == dstBucket) doesn't copy onto itself.
-			cfg.Rclone.Jobs = append(cfg.Rclone.Jobs, config.Job{
-				ID:             "b2-test",
-				Name:           "E2E B2 Copy",
-				SourceProvider: "b2",
-				SourcePath:     srcBucket + "/" + prefix + "/src",
-				DestProvider:   "b2",
-				DestPath:       dstBucket + "/" + prefix + "/dst",
-				Command:        "copy",
-			})
-			out.CloudEnabled = true
-			out.B2SrcBucket = srcBucket
-			out.B2DstBucket = dstBucket
-			out.B2Prefix = prefix
-			out.B2JobID = "b2-test"
-			out.B2JobName = "E2E B2 Copy"
+	// Optionally add a Moto S3 bucket-to-bucket job when global-setup detects
+	// Moto is reachable and passes RCLONEWEB_E2E_S3_ENDPOINT.
+	if endpoint := os.Getenv("RCLONEWEB_E2E_S3_ENDPOINT"); endpoint != "" {
+		bucket := envOr("RCLONEWEB_E2E_S3_BUCKET", "rclone-web-e2e")
+		prefix := envOr("RCLONEWEB_E2E_S3_PREFIX", "e2e")
+		accessKey := envOr("RCLONEWEB_E2E_S3_ACCESS_KEY", "testing")
+		secretKey := envOr("RCLONEWEB_E2E_S3_SECRET_KEY", "testing")
+		region := envOr("RCLONEWEB_E2E_S3_REGION", "us-east-1")
+
+		cfg.Rclone.Providers["s3"] = config.Provider{
+			Type: "s3",
+			Extra: map[string]string{
+				"provider":          "Other",
+				"endpoint":          endpoint,
+				"region":            region,
+				"access_key_id":     accessKey,
+				"secret_access_key": secretKey,
+				"force_path_style":  "true",
+			},
 		}
+		// Distinct /src and /dst sub-paths within the test bucket.
+		cfg.Rclone.Jobs = append(cfg.Rclone.Jobs, config.Job{
+			ID:             "s3-test",
+			Name:           "E2E S3 Copy",
+			SourceProvider: "s3",
+			SourcePath:     bucket + "/" + prefix + "/src",
+			DestProvider:   "s3",
+			DestPath:       bucket + "/" + prefix + "/dst",
+			Command:        "copy",
+		})
+		out.S3Enabled = true
+		out.S3Bucket = bucket
+		out.S3Prefix = prefix
+		out.S3JobID = "s3-test"
+		out.S3JobName = "E2E S3 Copy"
 	}
 
 	cfgData, err := config.MarshalConfig(cfg)
@@ -255,4 +257,11 @@ func main() {
 
 	data, _ := json.Marshal(out)
 	fmt.Println(string(data))
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
 }
