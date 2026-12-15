@@ -135,15 +135,15 @@ npm test
 The harness (`global-setup.ts`) will:
 1. Build the server binary (`e2e/.server`)
 2. Generate a temporary age-encrypted config with one local copy job, one job per
-   rclone command, and (if configured) a B2 job
+   rclone command, and (when Moto is running) an S3 job
 3. Start the server in `--key-file` mode (no unlock screen, no browser launched)
 4. Run the Playwright tests below against it
 5. Kill the server and clean up the temp directory (`global-teardown.ts`)
 
 #### Tests
 
-By default `npm test` runs the 8 hermetic local tests. The B2 test only runs
-when `e2e/.env.local` is present (see below); otherwise it is skipped.
+By default `npm test` runs the hermetic local tests. The Moto S3 test only runs
+when Moto is reachable (see below); otherwise it is skipped.
 
 | Spec file | Test | What it checks |
 |-----------|------|----------------|
@@ -155,7 +155,7 @@ when `e2e/.env.local` is present (see below); otherwise it is skipped.
 | `commands.spec.ts` | move | Moves files into the destination and leaves the source empty (handles the confirm dialog) |
 | `commands.spec.ts` | check | Exits `0` when source and destination already match |
 | `commands.spec.ts` | lsf | One-sided listing; the run log shows the source filenames |
-| `b2-copy-job.spec.ts` *(opt-in)* | B2 copy | Copies a folder to another folder in one B2 bucket and verifies the destination listing |
+| `s3-copy-job.spec.ts` *(opt-in)* | Moto S3 copy | Copies a prefix to another prefix in a Moto S3 bucket and verifies the destination listing |
 
 Run with a visible browser for debugging:
 
@@ -163,32 +163,28 @@ Run with a visible browser for debugging:
 npm run test:headed
 ```
 
-### Optional B2 bucket copy test
+### Optional Moto S3 bucket copy test
 
-`e2e/tests/b2-copy-job.spec.ts` exercises a real Backblaze B2 copy (folder →
-folder within one bucket). It is **opt-in** and **skipped** unless credentials
-are present, so the default `npm test` stays hermetic (local-only).
+`e2e/tests/s3-copy-job.spec.ts` exercises an S3 copy (prefix → prefix within one
+bucket) against a local [Moto](https://docs.getmoto.org/) S3 emulator. It is
+**opt-in** and **skipped** unless Moto is running, so the default `npm test`
+stays hermetic (local-only).
 
-To enable it, copy `e2e/.env.local.example` to `e2e/.env.local` (gitignored) and
-fill in a B2 application key plus a throwaway bucket (`RCLONEWEB_` is just a
-namespace prefix — it stands for rclone-web):
+To enable it, start Moto via Docker Compose before running `npm test`:
 
-```
-RCLONEWEB_E2E_B2_ACCOUNT=<b2 keyID>
-RCLONEWEB_E2E_B2_KEY=<b2 applicationKey>
-RCLONEWEB_E2E_B2_SRC_BUCKET=rclone-web-e2e-tests
-RCLONEWEB_E2E_B2_DST_BUCKET=rclone-web-e2e-tests
-# RCLONEWEB_E2E_B2_PREFIX is optional and defaults to "e2e"
+```bash
+docker compose -f e2e/docker-compose.yml up -d
+cd e2e && npm test
+docker compose -f e2e/docker-compose.yml down
 ```
 
-Source and destination use the same bucket but distinct sub-paths
-(`<bucket>/<prefix>/src` and `<bucket>/<prefix>/dst`), so set both bucket vars to
-the same name. When `.env.local` is present, global-setup adds a `b2` provider +
-"E2E B2 Copy" job to the generated config, **purges** both sub-paths, and
-**seeds** the src path with the fixture files. The spec runs the job via the UI,
-asserts `success · exit 0`, then verifies the dst path lists the copied files.
-Global-teardown purges both sub-paths afterward. The test only ever touches the
-`<bucket>/<prefix>/{src,dst}` paths.
+`global-setup.ts` probes `http://127.0.0.1:5000/moto-api/` (overridable via
+`RCLONEWEB_E2E_S3_ENDPOINT`). When Moto is reachable, it adds an `s3` provider
++ "E2E S3 Copy" job to the generated config, creates the test bucket
+(`rclone-web-e2e`), purges both `<prefix>/src` and `<prefix>/dst`, and seeds
+`src` with the fixture files. The spec runs the job via the UI, asserts
+`success · exit 0`, then verifies `dst` lists the copied files. Global-teardown
+purges both prefixes afterward.
 
 ## Claude Code Web — testing instructions
 

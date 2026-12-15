@@ -1,15 +1,28 @@
 import { execSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { b2FromEnv, dstRemote, loadEnvLocal, rclone, srcRemote } from './b2';
+import {
+  bucketRemote,
+  dstRemote,
+  isMotoReachable,
+  rclone,
+  s3Config,
+  srcRemote,
+} from './s3';
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 export const FIXTURE_PATH = path.join(__dirname, '.fixture.json');
 
 export default async function globalSetup(): Promise<void> {
-  // Load opt-in B2 credentials (e2e/.env.local) into the env so both the Go
-  // fixture helper and the rclone seed/cleanup below see them.
-  loadEnvLocal();
+  const s3 = s3Config();
+  const motoReady = await isMotoReachable(s3.endpoint);
+  if (motoReady) {
+    console.log(`[e2e] Moto S3 detected at ${s3.endpoint}`);
+  } else {
+    console.log(
+      `[e2e] Moto S3 not running at ${s3.endpoint} — S3 test will be skipped (run: docker compose -f e2e/docker-compose.yml up -d)`,
+    );
+  }
 
   // Build the server binary (cached by Go's build cache on subsequent runs)
   console.log('[e2e] Building server binary...');
@@ -22,22 +35,38 @@ export default async function globalSetup(): Promise<void> {
   console.log('[e2e] Creating test fixtures...');
   const fixtureBin = path.join('e2e', '.fixtures' + (process.platform === 'win32' ? '.exe' : ''));
   execSync(`go build -o ${fixtureBin} ./e2e/testsetup`, { cwd: REPO_ROOT, stdio: 'inherit' });
-  const setupOut = execSync(path.join(REPO_ROOT, fixtureBin), { cwd: REPO_ROOT }).toString().trim();
+
+  const fixtureEnv: NodeJS.ProcessEnv = { ...process.env };
+  if (motoReady) {
+    fixtureEnv.RCLONEWEB_E2E_S3_ENDPOINT = s3.endpoint;
+    fixtureEnv.RCLONEWEB_E2E_S3_BUCKET = s3.bucket;
+    fixtureEnv.RCLONEWEB_E2E_S3_PREFIX = s3.prefix;
+    fixtureEnv.RCLONEWEB_E2E_S3_ACCESS_KEY = s3.accessKeyId;
+    fixtureEnv.RCLONEWEB_E2E_S3_SECRET_KEY = s3.secretAccessKey;
+    fixtureEnv.RCLONEWEB_E2E_S3_REGION = s3.region;
+  } else {
+    delete fixtureEnv.RCLONEWEB_E2E_S3_ENDPOINT;
+  }
+
+  const setupOut = execSync(path.join(REPO_ROOT, fixtureBin), {
+    cwd: REPO_ROOT,
+    env: fixtureEnv,
+  })
+    .toString()
+    .trim();
   const fixture = JSON.parse(setupOut);
 
-  // If B2 is configured, prepare the buckets BEFORE starting the server so a
-  // seed failure can't leak a running server: purge both paths for a clean
-  // slate, then seed the source with the same local fixtures. The B2 spec then
-  // runs the server's "E2E B2 Copy" job and verifies the destination.
-  if (fixture.cloudEnabled) {
-    const b2 = b2FromEnv();
-    if (b2) {
-      console.log(`[e2e] B2 src:  ${srcRemote(b2)}`);
-      console.log(`[e2e] B2 dst:  ${dstRemote(b2)}`);
-      rclone(b2, ['purge', srcRemote(b2)], { allowFail: true });
-      rclone(b2, ['purge', dstRemote(b2)], { allowFail: true });
-      rclone(b2, ['copy', fixture.srcDir, srcRemote(b2)]);
-    }
+  // If Moto is running, prepare the bucket BEFORE starting the server so a
+  // seed failure can't leak a running server: ensure the bucket exists, purge
+  // both prefixes for a clean slate, then seed the source with the local
+  // fixtures. The S3 spec then runs "E2E S3 Copy" and verifies the destination.
+  if (fixture.s3Enabled) {
+    console.log(`[e2e] S3 src:   ${srcRemote(s3)}`);
+    console.log(`[e2e] S3 dst:   ${dstRemote(s3)}`);
+    rclone(s3, ['mkdir', bucketRemote(s3)]);
+    rclone(s3, ['purge', srcRemote(s3)], { allowFail: true });
+    rclone(s3, ['purge', dstRemote(s3)], { allowFail: true });
+    rclone(s3, ['copy', fixture.srcDir, srcRemote(s3)]);
   }
 
   // Start the server in key-file mode (no lock screen, no auth required)
