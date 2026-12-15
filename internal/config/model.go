@@ -1,6 +1,8 @@
 package config
 
 import (
+	"bytes"
+	"fmt"
 	"time"
 
 	"github.com/yetanotherchris/rclone-web/internal/bip39"
@@ -92,6 +94,38 @@ func ParseConfig(data []byte) (*RcloneConfig, error) {
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, err
 	}
+	normalizeConfig(&cfg)
+	return &cfg, nil
+}
+
+// ParseConfigStrict parses and validates YAML strictly against the RcloneConfig
+// schema. It rejects empty/whitespace-only input, non-mapping YAML roots (such
+// as scalars, sequences, null, or comments-only), and unknown struct fields
+// while still allowing arbitrary keys inside Provider.Extra (yaml:",inline").
+func ParseConfigStrict(data []byte) (*RcloneConfig, error) {
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil, fmt.Errorf("config YAML is empty")
+	}
+
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("config YAML must be a mapping")
+	}
+
+	var cfg RcloneConfig
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&cfg); err != nil {
+		return nil, err
+	}
+	normalizeConfig(&cfg)
+	return &cfg, nil
+}
+
+func normalizeConfig(cfg *RcloneConfig) {
 	if cfg.Rclone.Providers == nil {
 		cfg.Rclone.Providers = make(map[string]Provider)
 	}
@@ -127,7 +161,6 @@ func ParseConfig(data []byte) (*RcloneConfig, error) {
 			takenQueueIDs[id] = true
 		}
 	}
-	return &cfg, nil
 }
 
 func MarshalConfig(cfg *RcloneConfig) ([]byte, error) {
