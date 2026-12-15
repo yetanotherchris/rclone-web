@@ -102,6 +102,125 @@
   text-align: left;
 }
 .flag-btn:hover { background: #334155; border-color: #1e293b; color: #fff; }
+.yaml-editor {
+  display: flex;
+  height: 560px;
+  min-height: 360px;
+  border-radius: 0.75rem;
+  border: 1px solid #334155;
+  background: #0f172a;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+}
+.yaml-gutter {
+  flex-shrink: 0;
+  min-width: 3rem;
+  padding: 1rem 0.75rem 1rem 0.5rem;
+  text-align: right;
+  color: #64748b;
+  background: #1e293b;
+  border-right: 1px solid #334155;
+  user-select: none;
+  white-space: pre;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.yaml-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.yaml-highlight,
+.yaml-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 1rem;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  outline: none;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-wrap: normal;
+  overflow: auto;
+}
+.yaml-highlight {
+  pointer-events: none;
+  color: #e2e8f0;
+  background: transparent;
+}
+.yaml-highlight code {
+  font: inherit;
+  line-height: inherit;
+}
+.yaml-input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #f8fafc;
+  background: transparent;
+  resize: none;
+}
+.yaml-input::selection {
+  background: rgba(56, 189, 248, 0.35);
+}
+.ym-comment { color: #64748b; font-style: italic; }
+.ym-key { color: #7dd3fc; }
+.ym-punct { color: #94a3b8; }
+.ym-str { color: #86efac; }
+.ym-num { color: #fcd34d; }
+.ym-bool { color: #c084fc; }
+.ym-dash { color: #f472b6; font-weight: 600; }
+.config-error-banner {
+  background: #fff1f2;
+  border: 1px solid #fda4af;
+  color: #be123c;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+.modal-card {
+  width: 100%;
+  margin: 1rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+.modal-card-sm { max-width: 28rem; }
+.modal-card-lg { max-width: 42rem; }
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.ini-textarea {
+  width: 100%;
+  height: 360px;
+  border-radius: 0.5rem;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 0.875rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.ini-textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800">
@@ -159,6 +278,10 @@
         <button data-nav="providers" class="nav-btn flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="shrink-0 h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.758-3.848 5.25 5.25 0 0 0-10.233 2.33A4.502 4.502 0 0 0 2.25 15Z" /></svg>
           Providers
+        </button>
+        <button data-nav="config" class="nav-btn flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="shrink-0 h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" /></svg>
+          Config
         </button>
       </nav>
       <div class="border-t border-slate-200 p-3 text-xs text-slate-500">
@@ -566,7 +689,57 @@
         </div>
       </section>
 
+      <!-- CONFIG -->
+      <section data-screen="config" class="screen hidden p-8">
+        <div class="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-semibold">Config</h2>
+            <p class="text-sm text-slate-500">Unencrypted YAML configuration · re-encrypted on save</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="view-rclone-ini-btn" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">View rclone.conf</button>
+            <button id="save-config-btn" type="button" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Save config</button>
+          </div>
+        </div>
+        <div id="config-error" class="config-error-banner mb-4 hidden" role="alert"></div>
+        <div id="config-yaml-editor" class="yaml-editor">
+          <div id="config-yaml-gutter" class="yaml-gutter" aria-hidden="true">1</div>
+          <div class="yaml-viewport">
+            <pre id="config-yaml-highlight" class="yaml-highlight" aria-hidden="true"><code id="config-yaml-code"></code></pre>
+            <textarea id="config-yaml-input" class="yaml-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="YAML configuration"></textarea>
+          </div>
+        </div>
+      </section>
+
     </main>
+  </div>
+</div>
+
+<!-- Config reload confirmation modal -->
+<div id="config-reload-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="config-reload-title">
+  <div class="modal-card modal-card-sm p-6">
+    <h3 id="config-reload-title" class="mb-2 text-lg font-semibold text-slate-800">Config saved</h3>
+    <p class="mb-6 text-sm text-slate-600">Your configuration was validated, re-encrypted, and saved. Reload rclone-web to apply the updated configuration across all views.</p>
+    <div class="modal-footer">
+      <button id="config-reload-later-btn" type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Later</button>
+      <button id="config-reload-confirm-btn" type="button" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Reload rclone-web</button>
+    </div>
+  </div>
+</div>
+
+<!-- rclone.conf INI modal -->
+<div id="rclone-ini-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="rclone-ini-title">
+  <div class="modal-card modal-card-lg p-6">
+    <div class="mb-4 flex items-center justify-between">
+      <h3 id="rclone-ini-title" class="text-lg font-semibold text-slate-800">rclone.conf (INI format)</h3>
+      <button id="rclone-ini-close-btn" type="button" aria-label="Close" class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700">✕</button>
+    </div>
+    <p id="rclone-ini-error" class="config-error-banner mb-3 hidden" role="alert"></p>
+    <textarea id="rclone-ini-textarea" class="ini-textarea" readonly aria-label="rclone.conf INI content"></textarea>
+    <div class="modal-footer mt-4">
+      <button id="rclone-ini-footer-close-btn" type="button" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Close</button>
+      <button id="rclone-ini-copy-btn" type="button" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Copy to clipboard</button>
+    </div>
   </div>
 </div>
 

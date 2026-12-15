@@ -6,6 +6,7 @@ import { renderDashboard } from './dashboard.js';
 import { renderJobsList } from './jobs.js';
 import { renderProvidersList } from './providers.js';
 import { renderQueuesList } from './queues.js';
+import { loadConfigYaml } from './config.js';
 
 export function configureLockUI(n) {
   const prefixMode = n > 0;
@@ -54,4 +55,5 @@ export function showScreen(name) {
   if (name === 'jobs') renderJobsList();
   if (name === 'providers') renderProvidersList();
   if (name === 'queues') renderQueuesList();
+  if (name === 'config') loadConfigYaml();
 }
