@@ -17,11 +17,19 @@ type EnvVarSource struct {
 	PasswordFields map[string]map[string]bool
 }
 
+// NoConfigPath is rclone's recommended sentinel value for RCLONE_CONFIG /
+// --config to run completely in-memory without reading or writing any
+// rclone.conf file on disk.
+const NoConfigPath = "/notfound"
+
 // Env returns the environment variable slice for a run.
+// Always sets RCLONE_CONFIG to NoConfigPath so rclone runs in memory-only
+// config mode and never tries to read (or prompt to decrypt) the user's
+// rclone.conf.
 // Fields marked as password/sensitive in the backend schema are automatically
 // obscured to match the format rclone expects for RCLONE_CONFIG_* env vars.
 func (e *EnvVarSource) Env(providers map[string]config.Provider) []string {
-	var env []string
+	env := []string{"RCLONE_CONFIG=" + NoConfigPath}
 	for name, p := range providers {
 		prefix := fmt.Sprintf("RCLONE_CONFIG_%s_", strings.ToUpper(name))
 		env = append(env, prefix+"TYPE="+p.Type)
