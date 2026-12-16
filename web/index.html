@@ -102,10 +102,19 @@
   text-align: left;
 }
 .flag-btn:hover { background: #334155; border-color: #1e293b; color: #fff; }
+.config-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+}
+.config-screen.hidden {
+  display: none;
+}
 .yaml-editor {
   display: flex;
-  height: 560px;
-  min-height: 360px;
+  flex: 1;
+  min-height: 240px;
   border-radius: 0.75rem;
   border: 1px solid #334155;
   background: #0f172a;
@@ -690,14 +699,14 @@
       </section>
 
       <!-- CONFIG -->
-      <section data-screen="config" class="screen hidden p-8">
+      <section data-screen="config" class="screen config-screen hidden p-8">
         <div class="mb-6 flex items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-semibold">Config</h2>
             <p class="text-sm text-slate-500">Unencrypted YAML configuration · re-encrypted on save</p>
           </div>
           <div class="flex items-center gap-3">
-            <button id="view-rclone-ini-btn" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">View rclone.conf</button>
+            <button id="view-rclone-ini-btn" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">View as rclone.conf</button>
             <button id="save-config-btn" type="button" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Save config</button>
           </div>
         </div>
