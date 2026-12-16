@@ -388,3 +388,24 @@ func TestEnv_sensitiveTokenNotObscured(t *testing.T) {
 	}
 	t.Errorf("token was not passed through verbatim; want %q in %v", want, src.Env(providers))
 }
+
+func TestEnv_disablesConfigFile(t *testing.T) {
+	src := &EnvVarSource{}
+	want := "RCLONE_CONFIG=" + NoConfigPath
+	for _, providers := range []map[string]config.Provider{
+		nil,
+		{"b2": {Type: "b2"}},
+	} {
+		env := src.Env(providers)
+		found := false
+		for _, e := range env {
+			if e == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("Env(%v) missing %q; got %v", providers, want, env)
+		}
+	}
+}

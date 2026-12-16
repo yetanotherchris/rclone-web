@@ -1078,7 +1078,9 @@ func (s *Server) handleBackends(w http.ResponseWriter, r *http.Request) {
 func (s *Server) loadBackends() []map[string]interface{} {
 	parts := strings.Fields(s.cfg.RclonePath)
 	parts = append(parts, "config", "providers")
-	out, err := execCommand(parts[0], parts[1:]...).Output()
+	cmd := execCommand(parts[0], parts[1:]...)
+	cmd.Env = append(os.Environ(), "RCLONE_CONFIG="+remotes.NoConfigPath)
+	out, err := cmd.Output()
 	if err != nil {
 		log.Printf("rclone config providers: %v (degraded to empty list)", err)
 		return nil
