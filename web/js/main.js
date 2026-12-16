@@ -19,6 +19,10 @@ import {
   saveQueue, openQueueForm, addQueueJob, populateQueueJobSelect,
   stopQueueRun, onQueueLogsJobChange,
 } from './queues.js';
+import {
+  initConfigEditor, saveConfigYaml, closeReloadModal, reloadApp,
+  openRcloneIniModal, closeRcloneIniModal, copyRcloneIni,
+} from './config.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   // Nav buttons
@@ -106,6 +110,34 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('p-type').addEventListener('change', renderProviderFields);
   document.getElementById('p-name').addEventListener('input', renderProviderFields);
 
+  // Config screen & modals
+  initConfigEditor();
+  document.getElementById('save-config-btn').addEventListener('click', saveConfigYaml);
+  document.getElementById('view-rclone-ini-btn').addEventListener('click', openRcloneIniModal);
+  document.getElementById('config-reload-confirm-btn').addEventListener('click', reloadApp);
+  document.getElementById('config-reload-later-btn').addEventListener('click', closeReloadModal);
+  document.getElementById('config-reload-modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeReloadModal();
+  });
+  document.getElementById('rclone-ini-close-btn').addEventListener('click', closeRcloneIniModal);
+  document.getElementById('rclone-ini-footer-close-btn').addEventListener('click', closeRcloneIniModal);
+  document.getElementById('rclone-ini-copy-btn').addEventListener('click', copyRcloneIni);
+  document.getElementById('rclone-ini-modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeRcloneIniModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const iniModal = document.getElementById('rclone-ini-modal');
+    if (iniModal && !iniModal.classList.contains('hidden')) {
+      closeRcloneIniModal();
+      return;
+    }
+    const reloadModal = document.getElementById('config-reload-modal');
+    if (reloadModal && !reloadModal.classList.contains('hidden')) {
+      closeReloadModal();
+    }
+  });
+
   // Reset idle timer on form interaction (focusin, input, change on any form element).
   // Debounced to at most one ping per 15 s so we don't flood the server.
   let pingPending = false;
@@ -113,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('input', maybeping);
   document.addEventListener('change', maybeping);
   function maybeping(e) {
-    if (!e.target.matches('input, textarea, select, button')) return;
+    if (!e.target.matches('input, textarea, select, button, [contenteditable="true"]')) return;
     if (pingPending) return;
     pingPending = true;
     setTimeout(() => { pingPending = false; }, 15000);

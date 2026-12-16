@@ -8,6 +8,8 @@
     "tailwindcss": "^4.3.3"
   },
   "dependencies": {
+    "@codemirror/lang-yaml": "^6.1.4",
+    "codemirror": "^6.0.2",
     "dragula": "^3.7.3"
   }
 }
