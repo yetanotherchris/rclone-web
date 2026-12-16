@@ -1,4 +1,4 @@
-/* rclone-web — CodeMirror 6 YAML editor with GitHub Light theme and node folding. */
+/* rclone-web — CodeMirror 6 YAML editor with GitHub Dark theme and node folding. */
 'use strict';
 
 import { EditorView, basicSetup } from 'codemirror';
@@ -8,23 +8,23 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { yaml } from '@codemirror/lang-yaml';
 
-const lightHighlight = HighlightStyle.define([
-  { tag: [tags.propertyName, tags.definition(tags.propertyName)], color: '#0550ae', fontWeight: '500' },
-  { tag: [tags.string, tags.special(tags.string)], color: '#116329' },
-  { tag: [tags.number, tags.integer, tags.float], color: '#953800' },
-  { tag: [tags.bool, tags.null, tags.atom, tags.keyword], color: '#8250df' },
-  { tag: tags.comment, color: '#6e7781', fontStyle: 'italic' },
-  { tag: [tags.punctuation, tags.separator, tags.meta, tags.bracket, tags.squareBracket, tags.brace], color: '#57606a' },
-  { tag: [tags.labelName, tags.tagName], color: '#0550ae' },
+const githubDarkHighlight = HighlightStyle.define([
+  { tag: [tags.propertyName, tags.definition(tags.propertyName)], color: '#7ee787' },
+  { tag: [tags.string, tags.special(tags.string)], color: '#a5d6ff' },
+  { tag: [tags.number, tags.integer, tags.float], color: '#79c0ff' },
+  { tag: [tags.bool, tags.null, tags.atom, tags.keyword], color: '#d2a8ff' },
+  { tag: tags.comment, color: '#8b949e', fontStyle: 'italic' },
+  { tag: [tags.punctuation, tags.separator, tags.meta, tags.bracket, tags.squareBracket, tags.brace], color: '#8b949e' },
+  { tag: [tags.labelName, tags.tagName], color: '#79c0ff' },
 ]);
 
-const lightTheme = EditorView.theme({
+const githubDarkTheme = EditorView.theme({
   '&': {
     height: '100%',
     width: '100%',
     fontSize: '0.8125rem',
-    backgroundColor: '#ffffff',
-    color: '#1e293b',
+    backgroundColor: '#0d1117',
+    color: '#e6edf3',
   },
   '.cm-scroller': {
     overflow: 'auto',
@@ -32,42 +32,45 @@ const lightTheme = EditorView.theme({
     lineHeight: '1.5rem',
   },
   '.cm-content': {
-    caretColor: '#0f172a',
+    caretColor: '#58a6ff',
     padding: '0.5rem 0',
   },
+  '.cm-cursor, .cm-dropCursor': {
+    borderLeftColor: '#58a6ff',
+  },
   '.cm-gutters': {
-    backgroundColor: '#f8fafc',
-    borderRight: '1px solid #e2e8f0',
-    color: '#94a3b8',
+    backgroundColor: '#161b22',
+    borderRight: '1px solid #30363d',
+    color: '#6e7681',
   },
   '.cm-activeLineGutter': {
-    backgroundColor: '#f1f5f9',
-    color: '#475569',
+    backgroundColor: '#1f242c',
+    color: '#e6edf3',
   },
   '.cm-activeLine': {
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'rgba(110, 118, 129, 0.12)',
   },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: '#dbeafe',
+    backgroundColor: 'rgba(56, 139, 253, 0.3)',
   },
   '.cm-foldGutter span': {
     padding: '0 4px',
     cursor: 'pointer',
     userSelect: 'none',
-    color: '#64748b',
+    color: '#8b949e',
   },
   '.cm-foldGutter span:hover': {
-    color: '#0f172a',
+    color: '#e6edf3',
   },
   '.cm-foldPlaceholder': {
-    backgroundColor: '#f1f5f9',
-    border: '1px solid #cbd5e1',
-    color: '#475569',
+    backgroundColor: '#21262d',
+    border: '1px solid #30363d',
+    color: '#8b949e',
     borderRadius: '4px',
     padding: '0 5px',
     margin: '0 2px',
   },
-});
+}, { dark: true });
 
 export function createYamlEditor({ container }) {
   const view = new EditorView({
@@ -76,8 +79,8 @@ export function createYamlEditor({ container }) {
       basicSetup,
       keymap.of([indentWithTab]),
       yaml(),
-      syntaxHighlighting(lightHighlight),
-      lightTheme,
+      syntaxHighlighting(githubDarkHighlight),
+      githubDarkTheme,
       EditorView.contentAttributes.of({ 'aria-label': 'YAML configuration' }),
     ],
     parent: container,
