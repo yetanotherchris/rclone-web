@@ -10,12 +10,9 @@ let copyResetTimer = null;
 
 export function initConfigEditor() {
   if (editor) return editor;
-  const textarea = document.getElementById('config-yaml-input');
-  const codeEl = document.getElementById('config-yaml-code');
-  const highlightEl = document.getElementById('config-yaml-highlight');
-  const gutterEl = document.getElementById('config-yaml-gutter');
-  if (!textarea) return null;
-  editor = createYamlEditor({ textarea, codeEl, highlightEl, gutterEl });
+  const container = document.getElementById('config-yaml-editor');
+  if (!container) return null;
+  editor = createYamlEditor({ container });
   return editor;
 }
 
@@ -37,7 +34,7 @@ export async function saveConfigYaml() {
   initConfigEditor();
   clearError('config-error');
   const saveBtn = document.getElementById('save-config-btn');
-  const yaml = editor ? editor.getValue() : document.getElementById('config-yaml-input').value;
+  const yaml = editor ? editor.getValue() : '';
 
   if (saveBtn) saveBtn.disabled = true;
   try {

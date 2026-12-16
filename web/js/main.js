@@ -145,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('input', maybeping);
   document.addEventListener('change', maybeping);
   function maybeping(e) {
-    if (!e.target.matches('input, textarea, select, button')) return;
+    if (!e.target.matches('input, textarea, select, button, [contenteditable="true"]')) return;
     if (pingPending) return;
     pingPending = true;
     setTimeout(() => { pingPending = false; }, 15000);

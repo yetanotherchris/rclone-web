@@ -119,75 +119,7 @@
   border: 1px solid #334155;
   background: #0f172a;
   overflow: hidden;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.5rem;
 }
-.yaml-gutter {
-  flex-shrink: 0;
-  min-width: 3rem;
-  padding: 1rem 0.75rem 1rem 0.5rem;
-  text-align: right;
-  color: #64748b;
-  background: #1e293b;
-  border-right: 1px solid #334155;
-  user-select: none;
-  white-space: pre;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-.yaml-viewport {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-.yaml-highlight,
-.yaml-input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 1rem;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  border: 0;
-  outline: none;
-  font: inherit;
-  line-height: inherit;
-  letter-spacing: normal;
-  tab-size: 2;
-  white-space: pre;
-  overflow-wrap: normal;
-  word-wrap: normal;
-  overflow: auto;
-}
-.yaml-highlight {
-  pointer-events: none;
-  color: #e2e8f0;
-  background: transparent;
-}
-.yaml-highlight code {
-  font: inherit;
-  line-height: inherit;
-}
-.yaml-input {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: #f8fafc;
-  background: transparent;
-  resize: none;
-}
-.yaml-input::selection {
-  background: rgba(56, 189, 248, 0.35);
-}
-.ym-comment { color: #64748b; font-style: italic; }
-.ym-key { color: #7dd3fc; }
-.ym-punct { color: #94a3b8; }
-.ym-str { color: #86efac; }
-.ym-num { color: #fcd34d; }
-.ym-bool { color: #c084fc; }
-.ym-dash { color: #f472b6; font-weight: 600; }
 .config-error-banner {
   background: #fff1f2;
   border: 1px solid #fda4af;
@@ -711,13 +643,7 @@
           </div>
         </div>
         <div id="config-error" class="config-error-banner mb-4 hidden" role="alert"></div>
-        <div id="config-yaml-editor" class="yaml-editor">
-          <div id="config-yaml-gutter" class="yaml-gutter" aria-hidden="true">1</div>
-          <div class="yaml-viewport">
-            <pre id="config-yaml-highlight" class="yaml-highlight" aria-hidden="true"><code id="config-yaml-code"></code></pre>
-            <textarea id="config-yaml-input" class="yaml-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="YAML configuration"></textarea>
-          </div>
-        </div>
+        <div id="config-yaml-editor" class="yaml-editor"></div>
       </section>
 
     </main>
