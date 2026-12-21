@@ -1,11 +1,11 @@
 {
   "homepage": "https://github.com/yetanotherchris/rclone-web",
   "description": "Web frontend for rclone to manage and run jobs from your browser",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.1/rclone-web-windows-amd64.exe",
-      "hash": "167a90f1b30a4b4b78f489bdf17755d7bbfbce490a8a4c1faa0574043e606b79",
+      "url": "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.2/rclone-web-windows-amd64.exe",
+      "hash": "facba1200d140c4b5a1ffa503bdf705023cdffe4f1006beea9137e08a6f2d29c",
       "bin": [
         [
           "rclone-web-windows-amd64.exe",
