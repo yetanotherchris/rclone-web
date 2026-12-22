@@ -1,25 +1,25 @@
 class RcloneWeb < Formula
   desc "Web frontend for rclone to manage and run jobs from your browser"
   homepage "https://github.com/yetanotherchris/rclone-web"
-  version "1.4.2"
+  version "1.4.3"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.2/rclone-web-darwin-arm64.tar.gz"
-      sha256 "bb4114924bd8ef46ad4f1bfe9e92ce57ae059fca9f4d28d04af1716b6ca80166"
+      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.3/rclone-web-darwin-arm64.tar.gz"
+      sha256 "cda6d445bcbf54ea1a5f54487c98745f949f8381042330f7fb427b76aed8d53f"
     else
-      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.2/rclone-web-darwin-amd64.tar.gz"
-      sha256 "7317398303c1137d0b131f83fc229b10006123c61d00b81a72f623adbcf511d5"
+      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.3/rclone-web-darwin-amd64.tar.gz"
+      sha256 "5c95b0a684035a10085bfb7d6ad4fc556c3a820f1259048dfdca120fc344dab1"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.2/rclone-web-linux-arm64.tar.gz"
-      sha256 "750f311117186cf340b77999ec7c54821d779e6dc0f214e06236bf39d08697ab"
+      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.3/rclone-web-linux-arm64.tar.gz"
+      sha256 "b052ab3da9a9ab47aeaaa71116662c19635b257335a6f9b8b580ee6678a11f80"
     else
-      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.2/rclone-web-linux-amd64.tar.gz"
-      sha256 "46a46515bb8fd578b8614156a43132ac8e3f7dc87c6d7b9a62faa47ca86f3f50"
+      url "https://github.com/yetanotherchris/rclone-web/releases/download/v1.4.3/rclone-web-linux-amd64.tar.gz"
+      sha256 "9990af436bea46ca2f694384c6bf5f41d9917315ca5604a3bcf30f2258c761a0"
     end
   end
 
