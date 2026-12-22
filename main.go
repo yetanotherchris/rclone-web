@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/exec"
@@ -94,7 +95,19 @@ func main() {
 		},
 	}
 
-	root.AddCommand(initCmd, runCmd, generateKeyCmd)
+	passwdCmd := &cobra.Command{
+		Use:   "passwd",
+		Short: "Change the password of an existing encrypted config file",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfgPath, _ := cmd.Flags().GetString("config")
+			keyFile, _ := cmd.Flags().GetString("key-file")
+			return runPasswd(cfgPath, keyFile)
+		},
+	}
+	passwdCmd.Flags().String("config", defaultAgeConfig(), "Path to age-encrypted config")
+	passwdCmd.Flags().String("key-file", "", "Path to current key file (to decrypt a key-file-encrypted config)")
+
+	root.AddCommand(initCmd, runCmd, generateKeyCmd, passwdCmd)
 
 	if err := root.Execute(); err != nil {
 		os.Exit(1)
@@ -143,19 +156,7 @@ func serveCmd(cmd *cobra.Command, args []string) error {
 	}
 
 	assemblePassphrase := func(input string) (string, error) {
-		key := creds.CredKey(cfg.ConfigPath)
-		val, err := store.Get(key)
-		if err != nil {
-			return input, nil
-		}
-		// New format: "N:suffix"
-		if idx := strings.IndexByte(val, ':'); idx > 0 {
-			if _, err2 := strconv.Atoi(val[:idx]); err2 == nil {
-				return input + val[idx+1:], nil
-			}
-		}
-		// Old format: raw suffix
-		return input + val, nil
+		return assembleFromStore(store, cfg.ConfigPath, input), nil
 	}
 
 	srv := server.New(cfg, webFS(), assemblePassphrase, shortLen)
@@ -452,5 +453,148 @@ func runGenerateKey() error {
 
 	fmt.Printf("✓ Generated age key saved to %s\n", outPath)
 	fmt.Printf("  Public key: %s\n", identity.Recipient().String())
+	return nil
+}
+
+// ---- passwd subcommand ----
+
+func assembleFromStore(store creds.Store, cfgPath, input string) string {
+	key := creds.CredKey(cfgPath)
+	val, err := store.Get(key)
+	if err != nil {
+		return input
+	}
+	// New format: "N:suffix"
+	if idx := strings.IndexByte(val, ':'); idx > 0 {
+		if _, err2 := strconv.Atoi(val[:idx]); err2 == nil {
+			return input + val[idx+1:]
+		}
+	}
+	// Old format: raw suffix
+	return input + val
+}
+
+func readHiddenPassword(prompt string) (string, error) {
+	fmt.Print(prompt)
+	pw, err := term.ReadPassword(int(os.Stdin.Fd()))
+	if err != nil {
+		return "", fmt.Errorf("read password: %w", err)
+	}
+	fmt.Println()
+	return strings.TrimSpace(string(pw)), nil
+}
+
+func runPasswd(ageCfgPath, keyFile string) error {
+	return changePassword(ageCfgPath, keyFile, readHiddenPassword, os.Stdin, os.Stdout, creds.New())
+}
+
+func changePassword(
+	ageCfgPath, keyFile string,
+	readPassword func(prompt string) (string, error),
+	in io.Reader,
+	out io.Writer,
+	store creds.Store,
+) error {
+	if _, err := os.Stat(ageCfgPath); errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("config file %s does not exist; run \"rclone-web init\" first", ageCfgPath)
+	} else if err != nil {
+		return fmt.Errorf("stat config file: %w", err)
+	}
+
+	// Decrypt existing config using either --key-file or prompted current password.
+	var plaintext []byte
+	if keyFile != "" {
+		raw, err := os.ReadFile(keyFile)
+		if err != nil {
+			return fmt.Errorf("read key file: %w", err)
+		}
+		cred := strings.TrimRight(string(raw), "\r\n")
+		plaintext, err = secret.DecryptAuto(ageCfgPath, cred)
+		if err != nil {
+			return fmt.Errorf("key file did not decrypt config: %w", err)
+		}
+	} else {
+		current, err := readPassword("Current password: ")
+		if err != nil {
+			return err
+		}
+		plaintext, err = secret.Decrypt(ageCfgPath, current)
+		if err != nil {
+			// Fall back to short-password assembly if a suffix is stored.
+			assembled := assembleFromStore(store, ageCfgPath, current)
+			if assembled != current {
+				plaintext, err = secret.Decrypt(ageCfgPath, assembled)
+			}
+			if err != nil {
+				return fmt.Errorf("current password did not decrypt config: %w", err)
+			}
+		}
+	}
+	defer func() {
+		for i := range plaintext {
+			plaintext[i] = 0
+		}
+	}()
+
+	newPass, err := readPassword("New password: ")
+	if err != nil {
+		return err
+	}
+	if newPass == "" {
+		return fmt.Errorf("new password cannot be empty")
+	}
+
+	confirm, err := readPassword("Confirm new password: ")
+	if err != nil {
+		return err
+	}
+	if newPass != confirm {
+		return fmt.Errorf("passwords do not match")
+	}
+
+	// Ask about short-password mode before writing so invalid input leaves state untouched.
+	sc := bufio.NewScanner(in)
+	enableShort := false
+	shortLen := 4
+	fmt.Fprint(out, "Enable short password (type only the first N chars to unlock)? (y/N): ")
+	if sc.Scan() {
+		if answer := strings.TrimSpace(strings.ToLower(sc.Text())); answer == "y" || answer == "yes" {
+			enableShort = true
+			fmt.Fprint(out, "How many characters do you wish to type? (default 4): ")
+			if sc.Scan() {
+				if s := strings.TrimSpace(sc.Text()); s != "" {
+					parsed, parseErr := strconv.Atoi(s)
+					if parseErr != nil || parsed <= 0 {
+						return fmt.Errorf("invalid number of characters: %q", s)
+					}
+					shortLen = parsed
+				}
+			}
+			if shortLen >= len(newPass) {
+				return fmt.Errorf("short password length (%d) must be less than full password length (%d)", shortLen, len(newPass))
+			}
+		}
+	}
+
+	if err := secret.Encrypt(ageCfgPath, newPass, plaintext); err != nil {
+		return fmt.Errorf("re-encrypt config: %w", err)
+	}
+	fmt.Fprintf(out, "✓ Password updated for %s\n", ageCfgPath)
+
+	key := creds.CredKey(ageCfgPath)
+	if enableShort {
+		suffix := newPass[shortLen:]
+		if err := store.Set(key, fmt.Sprintf("%d:%s", shortLen, suffix)); err != nil {
+			return fmt.Errorf("store suffix in credential store: %w", err)
+		}
+		fmt.Fprintf(out, "✓ Short password set to first %d character(s). Suffix saved to credential store.\n", shortLen)
+	} else if _, err := store.Get(key); err == nil {
+		if err := store.Delete(key); err != nil {
+			return fmt.Errorf("clear previous short password from credential store: %w", err)
+		}
+		fmt.Fprintln(out, "✓ Cleared previous short password from credential store.")
+	}
+
+	fmt.Fprintln(out, "Note: If rclone-web is currently running, restart it so it picks up the new password.")
 	return nil
 }

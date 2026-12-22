@@ -32,6 +32,12 @@ rclone-web init # creates an empty config YML file, asks for a password
 rclone-web
 ```
 
+To change the password of an existing config:
+
+```bash
+rclone-web passwd # optional: --config /path/to/rcloneweb.yml.age
+```
+
 ### Custom init
 
 ```bash
